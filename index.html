@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Simulador interactivo de interés compuesto frente a la inflación histórica oficial del Banco Mundial (FP.CPI.TOTL.ZG) para Ecuador, LATAM, EE. UU. y España.">
+  <title>Tu ahorro vs. la inflación · Ecuador, LATAM y EE. UU.</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
+
+  <div class="disclaimer-bar" role="note" aria-label="Aviso educativo">
+    <div class="container disclaimer-bar__inner">
+      <span><strong>Herramienta educativa. No es asesoría financiera.</strong></span>
+      <span>Los parámetros de ahorro y rendimiento son ejemplos editables; las tasas de inflación provienen del Banco Mundial (<code>FP.CPI.TOTL.ZG</code>).</span>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-row">
+      <div>
+        <p class="eyebrow">Interés compuesto · Ecuación de Fisher · Regla del 72</p>
+        <h1>Tu ahorro vs. la inflación (Ecuador, LATAM y EE. UU.)</h1>
+        <p class="subtitle">
+          Calcula la diferencia entre el <strong>valor nominal</strong> en tu cuenta y el <strong>poder adquisitivo real</strong> en el tiempo, comparando una economía dolarizada (Ecuador) frente a monedas locales de la región, EE. UU. y España.
+        </p>
+      </div>
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-pressed="false" aria-label="Cambiar entre modo claro y modo oscuro">
+        <span id="theme-icon" aria-hidden="true">🌙</span>
+        <span id="theme-label">Modo oscuro</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="contenido-principal" class="container main-content">
+    <div class="workspace-grid">
+      <!-- COLUMNA IZQUIERDA: SEPARACIÓN ESTRICTA ENTRE REFERENCIA OFICIAL Y PARÁMETROS DEL USUARIO -->
+      <div class="stack">
+        <!-- BLOQUE 1: REFERENCIA OFICIAL (BANCO MUNDIAL) -->
+        <section class="card card--official" aria-labelledby="titulo-referencia-oficial">
+          <div class="card-header">
+            <h2 id="titulo-referencia-oficial">1. Referencia oficial de inflación</h2>
+            <span id="api-status-badge" class="badge badge--official" aria-live="polite">Dato oficial · Banco Mundial</span>
+          </div>
+
+          <div class="country-controls">
+            <div class="field">
+              <label for="country-select">País de referencia (IPC anual)</label>
+              <select id="country-select" name="country">
+                <option value="ECU">Ecuador — Economía dolarizada (USD)</option>
+                <option value="COL">Colombia — Moneda local (COP)</option>
+                <option value="PER">Perú — Moneda local (PEN)</option>
+                <option value="MEX">México — Moneda local (MXN)</option>
+                <option value="CHL">Chile — Moneda local (CLP)</option>
+                <option value="USA">EE. UU. — Economía emisora (USD)</option>
+                <option value="ESP">España — Zona Euro (EUR)</option>
+              </select>
+            </div>
+            <button type="button" id="refresh-api-btn" class="btn btn--secondary" title="Consultar de nuevo la API pública del Banco Mundial">
+              Consultar API
+            </button>
+          </div>
+
+          <div class="official-meta" aria-live="polite">
+            <div class="official-stat">
+              <span class="official-stat__label">Último dato anual oficial (<span id="official-year">—</span>)</span>
+              <span class="official-stat__value" id="official-latest-rate">—</span>
+            </div>
+            <div class="official-stat">
+              <span class="official-stat__label">Promedio oficial 5 años (<span id="official-avg-range">—</span>)</span>
+              <span class="official-stat__value" id="official-avg-rate">—</span>
+            </div>
+          </div>
+
+          <div class="official-actions">
+            <button type="button" id="apply-latest-btn" class="btn btn--primary btn--sm">
+              Usar último dato oficial
+            </button>
+            <button type="button" id="apply-avg-btn" class="btn btn--secondary btn--sm">
+              Usar promedio 5 años
+            </button>
+          </div>
+
+          <div id="official-history" class="history-bars" aria-label="Serie histórica oficial de inflación anual"></div>
+
+          <div class="official-source-box">
+            <div>
+              <strong>Régimen monetario:</strong> <span id="official-regime">—</span>
+            </div>
+            <div>
+              <strong>Fuente oficial:</strong> Banco Mundial — Indicador <code>FP.CPI.TOTL.ZG</code> (<em>Inflation, consumer prices, annual %</em>; compilado desde FMI/IFS y oficinas estadísticas nacionales como INEC en Ecuador).
+            </div>
+            <div>
+              <strong>Estado y fecha de corte:</strong> <span id="official-cutoff">—</span>
+            </div>
+            <div>
+              <a id="official-api-link" href="https://api.worldbank.org/v2/country/ECU/indicator/FP.CPI.TOTL.ZG?format=json&amp;per_page=20" target="_blank" rel="noopener noreferrer">Ver JSON oficial de la API</a>
+              ·
+              <a href="https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG?locations=EC-CO-PE-MX-CL-US-ES" target="_blank" rel="noopener noreferrer">Portal Banco Mundial</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- BLOQUE 2: VALORES INGRESADOS POR EL USUARIO (EJEMPLO EDITABLE) -->
+        <section class="card card--user" aria-labelledby="titulo-parametros-usuario">
+          <div class="card-header">
+            <h2 id="titulo-parametros-usuario">2. Tu simulación de ahorro</h2>
+            <span class="badge badge--user">Ejemplo editable · Usuario</span>
+          </div>
+          <p class="field-hint" style="margin-bottom: 0.85rem;">
+            Estos montos, el plazo y el rendimiento nominal son <strong>ejemplos editables</strong> ingresados por ti (no representan tasas oficiales ni ofertas de instituciones financieras).
+          </p>
+
+          <form id="simulator-form" class="form-grid" novalidate>
+            <div class="form-row-2">
+              <div class="field">
+                <label for="initial-amount">Ahorro inicial <span class="badge badge--user">Ejemplo</span></label>
+                <div class="input-wrap">
+                  <span class="input-prefix" id="currency-prefix-initial">$</span>
+                  <input id="initial-amount" class="has-prefix" type="number" min="0" max="1000000000" step="100" value="1000" required>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="monthly-contribution">Aporte mensual <span class="badge badge--user">Ejemplo</span></label>
+                <div class="input-wrap">
+                  <span class="input-prefix" id="currency-prefix-monthly">$</span>
+                  <input id="monthly-contribution" class="has-prefix" type="number" min="0" max="100000000" step="25" value="200" required>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="field">
+                <label for="nominal-rate">Rendimiento nominal (TEA) <span class="badge badge--user">Ejemplo</span></label>
+                <div class="input-wrap">
+                  <input id="nominal-rate" class="has-suffix" type="number" min="-20" max="100" step="0.1" value="6.0" required>
+                  <span class="input-suffix">%</span>
+                </div>
+                <p class="field-hint">Tasa efectiva anual antes de inflación.</p>
+              </div>
+
+              <div class="field">
+                <label for="inflation-rate">
+                  Inflación anual usada
+                </label>
+                <div class="input-wrap">
+                  <input id="inflation-rate" class="has-suffix" type="number" min="-20" max="100" step="0.01" value="0.71" required>
+                  <span class="input-suffix">%</span>
+                </div>
+                <p class="field-hint"><span id="inflation-origin-label" class="inflation-source-tag">Referencia oficial (Ecuador 2025)</span></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="years-input">
+                <span>Horizonte de ahorro (años)</span>
+                <strong id="years-display">15 años</strong>
+              </label>
+              <input id="years-range" type="range" min="1" max="50" step="1" value="15" aria-label="Selector deslizante de horizonte en años">
+              <div class="form-row-2" style="align-items: center;">
+                <div class="input-wrap">
+                  <input id="years-input" class="has-suffix" type="number" min="1" max="50" step="1" value="15" required>
+                  <span class="input-suffix">años</span>
+                </div>
+                <button type="button" id="reset-example-btn" class="btn btn--secondary">
+                  Restablecer ejemplo
+                </button>
+              </div>
+            </div>
+
+            <div id="validation-error" class="validation-msg" role="alert" hidden></div>
+          </form>
+        </section>
+      </div>
+
+      <!-- COLUMNA DERECHA: RESULTADOS, GRÁFICO SVG, FISHER, REGLA DEL 72 -->
+      <div class="stack">
+        <!-- KPIs PRINCIPALES -->
+        <section aria-label="Resultados principales de la simulación">
+          <div class="kpi-grid" aria-live="polite">
+            <article class="kpi kpi--nominal">
+              <span class="kpi__label">Valor nominal final</span>
+              <span class="kpi__value" id="kpi-nominal">—</span>
+              <span class="kpi__sub" id="kpi-nominal-sub">Saldo proyectado en cuenta</span>
+            </article>
+
+            <article class="kpi kpi--highlight">
+              <span class="kpi__label">Valor real (poder adquisitivo hoy)</span>
+              <span class="kpi__value" id="kpi-real">—</span>
+              <span class="kpi__sub" id="kpi-real-sub">Descontado por inflación</span>
+            </article>
+
+            <article class="kpi kpi--warning">
+              <span class="kpi__label">Brecha por inflación</span>
+              <span class="kpi__value" id="kpi-erosion">—</span>
+              <span class="kpi__sub" id="kpi-erosion-sub">Ilusión nominal vs. poder real</span>
+            </article>
+
+            <article class="kpi">
+              <span class="kpi__label">Tasa real exacta (Fisher)</span>
+              <span class="kpi__value" id="kpi-fisher">—</span>
+              <span class="kpi__sub" id="kpi-fisher-sub">Rendimiento real efectivo anual</span>
+            </article>
+          </div>
+        </section>
+
+        <!-- GRÁFICO SVG HECHO A MANO -->
+        <section class="card" aria-labelledby="titulo-grafico">
+          <div class="chart-header">
+            <div>
+              <h2 id="titulo-grafico" style="margin: 0; font-size: 1.08rem;">Evolución en el tiempo: valor nominal vs. poder adquisitivo real</h2>
+              <p class="field-hint" style="margin-top: 0.2rem;">Pasa el cursor o usa el control de año para inspeccionar cada punto de la curva.</p>
+            </div>
+            <div class="chart-legend" aria-label="Leyenda del gráfico">
+              <span class="legend-item"><span class="legend-swatch legend-swatch--nominal"></span>Valor nominal</span>
+              <span class="legend-item"><span class="legend-swatch legend-swatch--real"></span>Valor real (hoy)</span>
+              <span class="legend-item"><span class="legend-swatch legend-swatch--contrib"></span>Total aportado</span>
+            </div>
+          </div>
+
+          <div class="chart-wrap">
+            <svg id="growth-chart" class="chart-svg" viewBox="0 0 740 340" role="img" aria-labelledby="chart-svg-title chart-svg-desc">
+              <title id="chart-svg-title">Gráfico de evolución del ahorro nominal y real</title>
+              <desc id="chart-svg-desc">Compara el capital aportado, el valor nominal acumulado y el valor real ajustado por inflación a lo largo de los años.</desc>
+            </svg>
+          </div>
+
+          <div class="chart-inspector" id="chart-inspector" aria-live="polite">
+            <span>Selecciona o pasa el cursor sobre un año en el gráfico.</span>
+          </div>
+        </section>
+
+        <!-- ECUACIÓN DE FISHER Y REGLA DEL 72 -->
+        <section class="metrics-row" aria-label="Ecuación de Fisher y Regla del 72">
+          <article class="card">
+            <div class="card-header">
+              <h3>Ecuación de Fisher (tasa real)</h3>
+              <span class="badge badge--regime">Exacta vs. aproximada</span>
+            </div>
+            <p class="field-hint">
+              Restar la inflación al rendimiento nominal es solo una aproximación. La ecuación de Fisher calcula el cambio real compuesto:
+            </p>
+            <div class="formula-box">r_real = (1 + r_nom) / (1 + π) − 1</div>
+            <div class="metric-pair">
+              <div class="mini-stat">
+                <span class="mini-stat__label">Fisher exacta</span>
+                <span class="mini-stat__val" id="fisher-exact-val">—</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat__label">Aproximación (r − π)</span>
+                <span class="mini-stat__val" id="fisher-approx-val">—</span>
+              </div>
+            </div>
+            <p class="field-hint" id="fisher-note" style="margin-top: 0.65rem;">—</p>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h3>Regla del 72 (tiempo de duplicación)</h3>
+              <span class="badge badge--regime">Nominal vs. real</span>
+            </div>
+            <p class="field-hint">
+              Estima en cuántos años se duplica un capital a tasa constante (y se compara contra el cálculo logarítmico exacto <code>ln(2) / ln(1 + r)</code>):
+            </p>
+            <div class="formula-box">Años ≈ 72 / tasa_% &nbsp;|&nbsp; Exacto = ln(2) / ln(1 + r)</div>
+            <div class="metric-pair">
+              <div class="mini-stat">
+                <span class="mini-stat__label">Duplicar saldo nominal</span>
+                <span class="mini-stat__val" id="rule72-nominal-val">—</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat__label" id="rule72-real-label">Duplicar poder adquisitivo</span>
+                <span class="mini-stat__val" id="rule72-real-val">—</span>
+              </div>
+            </div>
+            <p class="field-hint" id="rule72-cash-note" style="margin-top: 0.65rem;">—</p>
+          </article>
+        </section>
+      </div>
+    </div>
+
+    <!-- TABLA COMPARATIVA: ECONOMÍA DOLARIZADA VS MONEDAS LOCALES -->
+    <section class="card" aria-labelledby="titulo-comparativa">
+      <div class="card-header">
+        <div>
+          <h2 id="titulo-comparativa">Comparativa: economía dolarizada vs. monedas locales</h2>
+          <p class="field-hint" style="margin-top: 0.25rem;">
+            Aplica la <strong>inflación oficial del Banco Mundial (<code>FP.CPI.TOTL.ZG</code>)</strong> de cada país sobre tus mismos parámetros editables (aporte, plazo y rendimiento nominal). Haz clic en cualquier país para cargarlo arriba.
+          </p>
+        </div>
+        <div class="official-actions" style="margin-top: 0;">
+          <button type="button" id="compare-mode-latest" class="btn btn--primary btn--sm" aria-pressed="true">Último año oficial</button>
+          <button type="button" id="compare-mode-avg5" class="btn btn--secondary btn--sm" aria-pressed="false">Promedio oficial 5 años</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">País</th>
+              <th scope="col">Régimen monetario</th>
+              <th scope="col" class="num">Inflación oficial</th>
+              <th scope="col" class="num">Tasa real (Fisher)</th>
+              <th scope="col" class="num">Valor real final*</th>
+              <th scope="col" class="num">Poder real de 100 sin invertir</th>
+              <th scope="col">Período / Fuente</th>
+            </tr>
+          </thead>
+          <tbody id="comparison-tbody"></tbody>
+        </table>
+      </div>
+      <p class="field-hint" style="margin-top: 0.75rem;">
+        *Nota metodológica: el valor real final se expresa en unidades de poder adquisitivo constante de hoy dentro de la propia moneda de cada país bajo el mismo rendimiento nominal hipotético ingresado por el usuario (<strong id="compare-nominal-echo">6,00 %</strong> TEA durante <strong id="compare-years-echo">15</strong> años). No proyecta variaciones futuras de tipo de cambio.
+      </p>
+    </section>
+
+    <!-- DESGLOSE ANUAL Y METODOLOGÍA -->
+    <section class="card" aria-labelledby="titulo-metodologia">
+      <h2 id="titulo-metodologia" style="margin: 0 0 0.85rem; font-size: 1.08rem;">Desglose anual y metodología de cálculo</h2>
+      <div class="stack">
+        <details>
+          <summary>Ver tabla de evolución año por año</summary>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Año</th>
+                  <th scope="col" class="num">Aportado nominal</th>
+                  <th scope="col" class="num">Saldo nominal</th>
+                  <th scope="col" class="num">Índice de precios</th>
+                  <th scope="col" class="num">Valor real (hoy)</th>
+                  <th scope="col" class="num">Brecha inflación</th>
+                </tr>
+              </thead>
+              <tbody id="yearly-tbody"></tbody>
+            </table>
+          </div>
+        </details>
+
+        <details>
+          <summary>Fórmulas exactas y política de datos oficiales</summary>
+          <div class="field-hint" style="display: grid; gap: 0.55rem; color: var(--text);">
+            <p style="margin: 0;"><strong>1. Capitalización mensual equivalente:</strong> a partir de una tasa efectiva anual nominal <code>r_nom</code>, se calcula la tasa mensual equivalente <code>i_m = (1 + r_nom)^(1/12) − 1</code>. Al cierre de cada mes <code>m</code> se capitaliza el saldo anterior y se suma el aporte mensual <code>C</code>.</p>
+            <p style="margin: 0;"><strong>2. Poder adquisitivo real:</strong> el saldo nominal del año <code>t</code> se deflacta por el índice acumulado de precios <code>(1 + π)^t</code>, obteniendo el valor equivalente en poder de compra del momento inicial (<code>t = 0</code>).</p>
+            <p style="margin: 0;"><strong>3. Ecuación de Fisher:</strong> <code>r_real = (1 + r_nom) / (1 + π) − 1</code>. Cuando el ahorro no tiene aportes mensuales adicionales, la tasa real exacta coincide con la tasa anual compuesta del valor real.</p>
+            <p style="margin: 0;"><strong>4. Separación de datos:</strong> las tasas de inflación provienen exclusivamente del indicador oficial del Banco Mundial <code>FP.CPI.TOTL.ZG</code> (<em>Inflation, consumer prices, annual %</em>). Si la API pública no responde o el usuario trabaja sin conexión, la aplicación usa un respaldo local verificado descargado directamente de la API del Banco Mundial (fecha de corte oficial <code>2026-12-16</code>) e indica claramente dicho estado. Ningún rendimiento bancario ni monto de ahorro es dato oficial: todos son ejemplos editables por el usuario.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-disclaimer">Herramienta educativa. No es asesoría financiera.</p>
+      <p class="footer-credit">
+        Hecho por Bryan Román ·
+        <a href="https://www.linkedin.com/in/bryan-roman-ai" target="_blank" rel="noopener noreferrer">linkedin.com/in/bryan-roman-ai</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
